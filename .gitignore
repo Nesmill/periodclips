@@ -1,0 +1,31 @@
+# Local data: database, saved account keys, recordings, clips, settings
+data/
+.venv/
+__pycache__/
+*.pyc
+# Large downloaded models (see README)
+models/base/
+# Render scratch
+tools/autopilot-*/
+tools/tmp*/
+*.mkv
+*.part*
+z0.png
+z1.png
+.env
+# Personal material and one-off scripts (kept locally, not part of the app)
+research/
+branding/
+demo/
+docs-dashboard.png
+DELIVERY-REVIEW.md
+EDITORIAL-BASELINE.md
+tools/gameplay_render.py
+tools/stream_clips.py
+tools/debate_drafts.py
+tools/eleven_bed.py
+tools/suno_bed.py
+tools/make_bed.py
+tools/batch_peek.py
+tools/clip_qa.py
+tools/peek/

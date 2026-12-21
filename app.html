@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PeriodClips</title>
+<meta name="theme-color" content="#070b09">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="preload" href="/static/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css?v=1">
+<link rel="stylesheet" href="/static/creator.css?v=1">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Navegación principal">
+    <a class="brand" href="#panel" aria-label="PeriodClips">
+      <img src="/static/brand/periodclips-mark.svg" alt="" width="44" height="26">
+      <span class="brand-name">Period<em>Clips</em></span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#panel" data-view="panel" title="Panel"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Panel</span><b id="n-panel" hidden></b></a>
+      <a href="#canales" data-view="canales" title="Canales"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>Canales</span></a>
+      <a href="#estudio" data-view="estudio" title="Estudio IA"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l-1-2L15 6l3 3L6 21zM11 10l3 3M5 2v6M2 5h6M19 13v6M16 16h6"/></svg><span>Estudio IA</span></a>
+      <a href="#descubrir" data-view="descubrir" title="Descubrir contenido viral"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Descubrir</span><b id="n-descubrir" hidden></b></a>
+      <a href="#watchlist" data-view="watchlist" title="Watchlist"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Watchlist</span><b id="n-watchlist" hidden></b></a>
+      <a href="#directos" data-view="directos" title="Directos"><svg aria-hidden="true"><use href="#i-live"/></svg><span>Directos</span><b id="n-directos" class="live" hidden></b></a>
+      <a href="#pistas" data-view="pistas" title="Pistas y marcas"><svg aria-hidden="true"><use href="#i-flag"/></svg><span>Pistas y marcas</span><b id="n-pistas" hidden></b></a>
+      <a href="#lotes" data-view="lotes" title="Lotes para la IA"><svg aria-hidden="true"><use href="#i-stack"/></svg><span>Lotes IA</span><b id="n-lotes" hidden></b></a>
+    </nav>
+    <div class="side-foot">
+      <button id="storage-open" class="quiet" type="button" title="Carpeta donde se guardan los videos"><svg aria-hidden="true"><use href="#i-download"/></svg><span>Carpeta de videos</span></button>
+      <button id="social-open" class="quiet" type="button" title="Conectar redes sociales"><svg aria-hidden="true"><use href="#i-stack"/></svg><span>Redes sociales</span></button>
+      <button id="install" class="install" type="button" hidden><svg aria-hidden="true"><use href="#i-download"/></svg><span>Instalar app</span></button>
+      <label class="toggle" title="Inicia el motor local al encender Windows para que la app instalada abra directamente">
+        <input id="autostart" type="checkbox"><span class="track" aria-hidden="true"></span><span class="toggle-text">Motor con Windows</span>
+      </label>
+      <div class="engine" id="engine" data-state="wait"><i aria-hidden="true"></i><span id="engine-text">Conectando…</span></div>
+      <button id="quit" class="quiet" type="button" title="Cerrar PeriodClips"><svg aria-hidden="true"><use href="#i-power"/></svg><span>Cerrar app</span></button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <section class="dock" id="dock" aria-label="Directos en grabación">
+      <div class="dock-rail" id="dock-rail"></div>
+      <div class="dock-handle" id="dock-handle" role="separator" tabindex="0" aria-orientation="horizontal"
+           aria-label="Tamaño de los directos. Arrastra o usa las flechas para ampliar" aria-valuemin="84" aria-valuemax="560" aria-valuenow="112">
+        <span id="dock-summary" class="dock-summary">Sin directos</span><span class="grip" aria-hidden="true"></span><span class="dock-hint">Arrastra para ampliar</span>
+      </div>
+    </section>
+    <div class="offline" id="offline" role="alert" hidden>
+      <strong>Sin conexión con el motor local.</strong> Si cerraste PeriodClips, ábrelo con el acceso directo del escritorio. Se reintenta solo.
+    </div>
+
+    <section class="view" id="view-panel" data-title="Panel" aria-labelledby="h-panel">
+      <header class="view-head">
+        <div><p class="eyebrow">Clips tomados</p><h1 id="h-panel">Clips</h1><p id="panel-sub" class="sub">Cargando…</p><p class="sub autopilot-line"><span id="autopilot-line">Automático: cargando…</span> <button id="autopilot-toggle" class="quiet" type="button" hidden>Pausar</button></p></div>
+        <div class="tools">
+          <div class="seg" role="group" aria-label="Filtrar clips">
+            <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+            <button type="button" data-filter="pending" aria-pressed="false">Sin revisar</button>
+            <button type="button" data-filter="kept" aria-pressed="false">Aprobados</button>
+            <button type="button" data-filter="published" aria-pressed="false">Publicados</button>
+            <button type="button" data-filter="unpublished" aria-pressed="false">Sin publicar</button>
+            <button type="button" data-filter="watch" aria-pressed="false">Watchlist</button>
+          </div>
+          <input id="search" class="search" type="search" placeholder="Buscar título, diálogo o canal" aria-label="Buscar clips">
+        </div>
+      </header>
+      <div class="attention" id="attention" hidden></div>
+      <div class="grid" id="grid-panel" aria-label="Clips tomados"></div>
+      <div class="bulk-bar" id="bulk-bar" role="region" aria-label="Clips seleccionados" hidden>
+        <b id="bulk-count"></b>
+        <button type="button" id="bulk-send" class="primary">Publicar seleccionados</button>
+        <button type="button" id="bulk-all">Seleccionar todos los visibles</button>
+        <button type="button" id="bulk-clear">Quitar selección</button>
+      </div>
+      <div class="empty" id="empty-panel" hidden></div>
+    </section>
+
+    <section class="view pc" id="view-canales" data-title="Canales" hidden></section>
+    <section class="view pc" id="view-estudio" data-title="Estudio IA" hidden></section>
+    <section class="view" id="view-descubrir" data-title="Descubrir" aria-labelledby="h-disc" hidden>
+      <header class="view-head">
+        <div><p class="eyebrow">Lo que ya funciona</p><h1 id="h-disc">Descubrir</h1>
+          <p class="sub">Los clips más vistos de Twitch y los tramos más repetidos de YouTube en tus fuentes. Cada uno se monta con la cámara arriba, el juego abajo, el mejor segundo al principio y el creador acreditado, y llega al Panel para que lo revises.</p></div>
+        <div class="tools"><button id="disc-scan" class="primary" type="button"><svg aria-hidden="true"><use href="#i-spark"/></svg>Buscar ahora</button></div>
+      </header>
+      <div class="disc-top">
+        <section class="disc-card" aria-labelledby="disc-src-h">
+          <h2 id="disc-src-h">Fuentes vigiladas</h2>
+          <form id="disc-add" class="disc-add">
+            <input id="disc-text" type="text" required maxlength="300" placeholder="Canal o categoría de Twitch, canal de YouTube o una búsqueda" aria-label="Fuente">
+            <select id="disc-lang" aria-label="Idioma"><option value="">Cualquier idioma</option><option value="es">Español</option><option value="en">English</option></select>
+            <button type="submit">Añadir</button>
+          </form>
+          <p class="disc-error" id="disc-error" role="alert"></p>
+          <ul class="disc-sources" id="disc-sources"></ul>
+          <form id="disc-import" class="disc-add">
+            <input id="disc-url" type="url" required placeholder="O pega un enlace suelto: TikTok, Instagram, X, Kick, clip de Twitch…" aria-label="Importar enlace">
+            <button type="submit">Importar enlace</button>
+          </form>
+        </section>
+        <section class="disc-card" aria-labelledby="disc-auto-h">
+          <h2 id="disc-auto-h">Modo automático</h2>
+          <label class="toggle"><input id="disc-auto" type="checkbox"><span class="track" aria-hidden="true"></span><span>Buscar y montar solo</span></label>
+          <div class="disc-settings">
+            <label>Cada<select id="disc-every"><option value="1">1 hora</option><option value="2">2 horas</option><option value="4">4 horas</option><option value="8">8 horas</option><option value="24">24 horas</option></select></label>
+            <label>Montar<select id="disc-per"><option value="1">1 clip</option><option value="2">2 clips</option><option value="3">3 clips</option><option value="5">5 clips</option></select></label>
+            <label>Publicado en<select id="disc-period"><option value="24h">últimas 24 h</option><option value="7d">últimos 7 días</option><option value="30d">últimos 30 días</option></select></label>
+          </div>
+          <p class="small" id="disc-scan-state"></p>
+          <h2 class="disc-learn-h">Lo que ha aprendido</h2>
+          <div id="disc-learning" class="disc-learning"></div>
+        </section>
+      </div>
+      <div class="seg disc-filter" role="group" aria-label="Filtrar">
+        <button type="button" data-disc="new" aria-pressed="true">Por montar</button>
+        <button type="button" data-disc="work" aria-pressed="false">En cola</button>
+        <button type="button" data-disc="built" aria-pressed="false">Montados</button>
+        <button type="button" data-disc="failed" aria-pressed="false">Con error</button>
+      </div>
+      <div class="disc-grid" id="disc-grid" aria-label="Contenido encontrado"></div>
+      <div class="empty" id="empty-disc" hidden></div>
+    </section>
+
+    <section class="view" id="view-watchlist" data-title="Watchlist" aria-labelledby="h-watch" hidden>
+      <header class="view-head">
+        <div><p class="eyebrow">Para publicar</p><h1 id="h-watch">Watchlist</h1><p class="sub">Clips apartados para volver a ver o preparar para publicar. Nada se publica solo.</p></div>
+      </header>
+      <div class="grid" id="grid-watchlist" aria-label="Watchlist"></div>
+      <div class="empty" id="empty-watchlist" hidden></div>
+    </section>
+
+    <section class="view" id="view-directos" data-title="Directos" aria-labelledby="h-live" hidden>
+      <header class="view-head">
+        <div><p class="eyebrow">Captura</p><h1 id="h-live">Directos y videos</h1><p class="sub" id="live-sub">Puedes grabar varios directos a la vez. Cada uno se graba, se analiza y se puede guardar para revisión con IA.</p></div>
+        <div class="tools"><button id="add-live-2" class="primary" type="button"><svg aria-hidden="true"><use href="#i-plus"/></svg>Añadir directo</button></div>
+      </header>
+      <div id="live-list" class="live-list"></div>
+    </section>
+
+    <section class="view" id="view-pistas" data-title="Pistas y marcas" aria-labelledby="h-leads" hidden>
+      <header class="view-head">
+        <div><p class="eyebrow">Revisión</p><h1 id="h-leads">Pistas y marcas</h1><p class="sub">Fragmentos para revisar: tus marcas y las sugerencias del sistema. Valóralos o conviértelos en un clip 9:16.</p></div>
+        <div class="tools">
+          <div class="seg" role="group" aria-label="Filtrar pistas">
+            <button type="button" data-lead-filter="all" aria-pressed="true">Todas</button>
+            <button type="button" data-lead-filter="unrated" aria-pressed="false">Sin valorar</button>
+            <button type="button" data-lead-filter="manual" aria-pressed="false">Mis marcas</button>
+            <button type="button" data-lead-filter="auto" aria-pressed="false">Sugerencias</button>
+          </div>
+        </div>
+      </header>
+      <div class="leads">
+        <div class="lead-grid" id="lead-grid" aria-label="Pistas"></div>
+        <aside class="lead-detail" id="lead-detail" aria-label="Detalle de la pista" hidden>
+          <video id="lead-video" controls playsinline preload="metadata"></video>
+          <div class="lead-body">
+            <div class="chips" id="lead-chips"></div>
+            <p id="lead-reason" class="lead-reason"></p>
+            <div class="row">
+              <button id="lead-jump" type="button">Ir al momento</button>
+              <a id="lead-download" class="button" download>Descargar</a>
+              <button id="lead-discard" class="danger" type="button">Descartar</button>
+            </div>
+            <fieldset class="rate">
+              <legend>¿Vale la pena recortar este momento?</legend>
+              <div class="row" role="group">
+                <button type="button" data-verdict="good" aria-pressed="false">Buen momento</button>
+                <button type="button" data-verdict="context" aria-pressed="false">Falta contexto</button>
+                <button type="button" data-verdict="reject" aria-pressed="false">No vale la pena</button>
+              </div>
+              <div id="lead-coverage" hidden>
+                <p class="small">¿El sistema también señaló esta escena?</p>
+                <div class="row" role="group">
+                  <button type="button" data-coverage="found" aria-pressed="false">Sí, apareció</button>
+                  <button type="button" data-coverage="missed" aria-pressed="false">No la encontró</button>
+                  <button type="button" data-coverage="unchecked" aria-pressed="false">Sin comprobar</button>
+                </div>
+              </div>
+            </fieldset>
+            <form id="lead-edit" class="lead-edit">
+              <p class="label">Crear clip vertical</p>
+              <div class="edit-fields">
+                <label>Inicio (s)<input id="lead-in" type="number" min="0" step="0.01" required></label>
+                <label>Fin (s)<input id="lead-out" type="number" min="0" step="0.01" required></label>
+              </div>
+              <div class="row"><button id="lead-set-in" type="button">Inicio aquí</button><button id="lead-set-out" type="button">Fin aquí</button></div>
+              <label>Título en pantalla (opcional)<input id="lead-title" type="text" maxlength="60" placeholder="Un gancho fiel al momento"></label>
+              <button id="lead-export" class="primary" type="submit">Crear clip 9:16</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+      <div class="empty" id="empty-pistas" hidden></div>
+    </section>
+
+    <section class="view" id="view-lotes" data-title="Lotes IA" aria-labelledby="h-batches" hidden>
+      <header class="view-head">
+        <div><p class="eyebrow">Revisión con IA</p><h1 id="h-batches">Lotes para la IA</h1><p class="sub">Horas completas guardadas con transcripción, marcas y valoraciones. Copia la petición y pégala en el chat: la IA elige los mejores momentos y deja borradores en el Panel.</p></div>
+      </header>
+      <div id="batch-list" class="batch-list"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="viewer" class="viewer" aria-labelledby="v-title">
+  <div class="viewer-media"><video id="v-video" controls playsinline></video></div>
+  <div class="viewer-side">
+    <div class="viewer-top">
+      <div class="chips" id="v-chips"></div>
+      <button class="icon" type="button" id="v-close" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <h2 id="v-title"></h2>
+    <dl class="facts" id="v-facts"></dl>
+    <details class="transcript"><summary>Transcripción</summary><p id="v-text"></p></details>
+    <details class="draft-editor" id="v-draft" hidden>
+      <summary>Editar borrador</summary>
+      <p class="small" id="draft-note" role="status"></p>
+      <form id="draft-form" hidden>
+        <video id="draft-source" controls playsinline preload="none" aria-label="Material original sin subtítulos"></video>
+        <div class="edit-fields draft-trim">
+          <label>Entrada <output id="draft-in-time"></output><input id="draft-in" type="range" min="0" step="any"></label>
+          <label>Salida <output id="draft-out-time"></output><input id="draft-out" type="range" min="0" step="any"></label>
+        </div>
+        <label>Texto del gancho<input id="draft-title" type="text" maxlength="60"></label>
+        <label class="draft-check"><input id="draft-teaser" type="checkbox"> Conservar adelanto al inicio</label>
+        <label>Encuadre<select id="draft-framing"><option value="auto">Automático</option><option value="wide">Mantener la escena completa</option></select></label>
+        <label class="draft-check"><input id="draft-clean" type="checkbox"> Reducir ruido de fondo (suave)</label>
+        <div id="draft-lines" class="draft-lines"></div>
+        <div class="row"><button id="draft-save" type="submit" class="primary">Renderizar nueva versión</button>
+          <a class="button" id="draft-srt" download>Descargar SRT de esta versión</a></div>
+      </form>
+    </details>
+    <div class="viral-box" id="v-viral" hidden>
+      <p class="label">Texto para publicar</p>
+      <p class="post-text" id="v-post"></p>
+      <div class="row"><button type="button" id="v-copy">Copiar texto</button><a id="v-origin" class="button" target="_blank" rel="noopener">Ver original</a></div>
+      <form class="results" id="v-results">
+        <p class="label">Después de publicar: ¿cómo le fue?</p>
+        <div class="edit-fields">
+          <label>Plataforma<select id="r-platform"><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube Shorts</option><option value="x">X</option><option value="otra">Otra</option></select></label>
+          <label>Vistas<input id="r-views" type="number" min="0" step="1" required></label>
+        </div>
+        <button type="submit">Guardar resultado</button>
+        <p class="small" id="r-note">Las vistas que anotes enseñan al sistema qué creadores, categorías y duraciones funcionan con tu audiencia.</p>
+      </form>
+    </div>
+    <div class="row viewer-actions">
+      <a id="v-download" class="button primary" download><svg aria-hidden="true"><use href="#i-download"/></svg>Descargar MP4</a>
+      <button id="v-watch" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Añadir a Watchlist</span></button>
+      <button id="v-keep" type="button"><svg aria-hidden="true"><use href="#i-check"/></svg><span>Aprobar</span></button>
+      <button id="v-social" type="button" hidden>Enviar a redes</button>
+      <button id="v-delete" class="danger" type="button"><svg aria-hidden="true"><use href="#i-trash"/></svg>Eliminar</button>
+    </div>
+    <p class="small">Revisa contexto y permisos antes de publicar. Aprobar enseña al sistema qué tipo de momento prefieres.</p>
+    <div class="row viewer-nav"><button id="v-prev" type="button">← Anterior</button><span id="v-pos" class="small"></span><button id="v-next" type="button">Siguiente →</button></div>
+  </div>
+</dialog>
+
+<dialog id="storage-setup" class="sheet" aria-labelledby="storage-title">
+  <form id="storage-form">
+    <h2 id="storage-title">Carpeta de videos</h2>
+    <p class="small">Aquí guarda PeriodClips todo lo que ocupa espacio: grabaciones, lotes de 60 min, pistas y clips. La base de datos y los ajustes se quedan en la carpeta del programa.</p>
+    <label>Carpeta actual<input id="storage-current" type="text" readonly></label>
+    <ul id="storage-parts" class="storage-parts"></ul>
+    <p id="storage-stats" class="small"></p>
+    <div class="row"><button id="storage-reveal" type="button">Abrir en el Explorador</button></div>
+    <label>Nueva carpeta<input id="storage-folder" type="text" maxlength="1024" spellcheck="false" autocomplete="off" placeholder="D:\PeriodClips" required></label>
+    <div class="row"><button id="storage-pick" type="button">Elegir carpeta…</button><button id="storage-default" type="button">Usar la carpeta predeterminada</button></div>
+    <fieldset class="social-picker">
+      <legend>Lo que ya está guardado</legend>
+      <label class="social-choice"><input type="radio" name="storage-move" value="move" checked><span><b>Moverlo todo a la nueva carpeta</b><small id="storage-move-note"></small></span></label>
+      <label class="social-choice"><input type="radio" name="storage-move" value="leave"><span><b>Dejarlo donde está</b><small>Sigue apareciendo en PeriodClips. Solo lo nuevo (y la grabación en curso) irá a la nueva carpeta.</small></span></label>
+    </fieldset>
+    <p id="storage-restart" class="small"></p>
+    <div id="storage-state" role="status" class="small"></div>
+    <div class="row"><button id="storage-save" type="submit" class="primary">Cambiar carpeta</button><button id="storage-close" type="button">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="social-setup" class="sheet" aria-labelledby="social-setup-title">
+  <form id="social-connect">
+    <h2 id="social-setup-title">Redes sociales</h2>
+    <p>Conecta tu propia clave API. Primero añade tus cuentas sociales en Zernio o Buffer. La clave se cifra con tu usuario de Windows.</p>
+    <label>Proveedor<select id="social-key-provider"><option value="zernio">Zernio</option><option value="buffer">Buffer</option></select></label>
+    <label>Clave API<input id="social-key" type="password" maxlength="2048" autocomplete="off" spellcheck="false" required></label>
+    <p id="social-connection-state" role="status" class="small"></p>
+    <div class="row"><button id="social-save" type="submit" class="primary">Validar y conectar</button><button id="social-disconnect" type="button" hidden>Desconectar</button><button id="social-close" type="button">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="social-send" class="sheet" aria-labelledby="social-send-title">
+  <form id="social-send-form">
+    <h2 id="social-send-title">Enviar a redes</h2>
+    <p id="social-clip-name"></p>
+    <label>Proveedor<select id="social-provider"></select></label>
+    <label>Idioma del clip<select id="social-language"><option value="">Sin confirmar / otro</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select><small>Verifica el idioma antes de elegir cuentas. Esto no traduce el clip ni el texto.</small></label>
+    <fieldset class="social-picker" aria-describedby="social-route-note">
+      <legend>Plataformas y cuentas de destino</legend>
+      <div id="social-destinations"></div>
+      <p class="small" id="social-route-note"></p>
+      <div class="row"><button id="social-save-route" type="button">Guardar destinos para este idioma</button></div>
+    </fieldset>
+    <label id="social-title-row" hidden>Título de YouTube<input id="social-title" maxlength="100"></label>
+    <label id="social-caption-row">Texto de la publicación<textarea id="social-caption" maxlength="5000" rows="4"></textarea></label>
+    <fieldset id="social-bulk" class="social-picker" hidden>
+      <legend>Texto de cada clip</legend>
+      <div id="social-bulk-list"></div>
+    </fieldset>
+    <label id="social-media-row" hidden>Enlace HTTPS público del MP4<input id="social-media" type="url" maxlength="2048" placeholder="https://…"><small>Buffer necesita el MP4 alojado en un enlace directo que siga disponible hasta que se publique.</small></label>
+    <label>Acción<select id="social-mode"><option value="draft">Guardar borrador en el proveedor</option><option value="schedule">Programar publicación</option><option value="now">Publicar ahora</option></select></label>
+    <label id="social-time-row" hidden>Fecha y hora de este equipo<input id="social-time" type="datetime-local"></label>
+    <p class="small" id="social-mode-note"></p>
+    <fieldset id="social-tiktok" class="social-picker" hidden>
+      <legend>TikTok</legend>
+      <label>Quién puede verlo<select id="tk-privacy"><option value="">Elige la privacidad</option></select></label>
+      <div class="social-tk-row">
+        <label class="social-choice"><input id="tk-comment" type="checkbox"><span><b>Comentarios</b></span></label>
+        <label class="social-choice"><input id="tk-duet" type="checkbox"><span><b>Dúos</b></span></label>
+        <label class="social-choice"><input id="tk-stitch" type="checkbox"><span><b>Stitch</b></span></label>
+      </div>
+      <label class="check"><input id="tk-consent" type="checkbox"> Al publicar acepto la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a> de TikTok.</label>
+      <p class="small" id="tk-note"></p>
+    </fieldset>
+    <label class="check"><input id="social-confirmed" type="checkbox" required> Revisé este clip, el texto y todas las cuentas seleccionadas. Tengo permiso para compartir el video y el audio.</label>
+    <div id="social-send-state" role="status" class="small"></div>
+    <div class="row"><button type="submit" id="social-submit" class="primary">Enviar borrador</button><button type="button" id="social-send-close">Cerrar</button></div>
+    <div id="social-history" aria-label="Historial de envíos"></div>
+  </form>
+</dialog>
+
+<dialog id="add-dialog" class="sheet" aria-labelledby="add-title">
+  <form id="add-form" method="dialog">
+    <h2 id="add-title">Añadir directo o video</h2>
+    <label>Enlace de un directo (YouTube o canal de Twitch) o de un video subido a YouTube<input id="add-url" type="url" required autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></label>
+    <label>Idioma del audio<select id="add-lang"><option value="auto">Detectar automáticamente</option><option value="es">Español</option><option value="en">English</option></select></label>
+    <label class="check"><input id="add-batch" type="checkbox" checked> Guardar 60 min completos para revisión con IA</label>
+    <p id="add-error" class="error" role="alert"></p>
+    <div class="row end"><button type="button" id="add-cancel">Cancelar</button><button id="add-go" class="primary" type="submit" value="go"><svg aria-hidden="true"><use href="#i-rec"/></svg>Empezar a grabar</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="sheet" aria-labelledby="c-title">
+  <form method="dialog">
+    <h2 id="c-title"></h2><p id="c-note"></p>
+    <div class="row end"><button value="cancel" autofocus>Cancelar</button><button id="c-ok" class="danger" value="ok"></button></div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+    <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M11 7 6 12l5 5M18 7l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m13 7 5 5-5 5M6 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/></symbol>
+    <symbol id="i-edge" viewBox="0 0 24 24"><path d="m6 6 6 6-6 6M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  </defs>
+</svg>
+<script src="/static/hls.min.js"></script>
+<script src="/static/app.js?v=1"></script>
+<script src="/static/creator.js?v=1"></script>
+</body>
+</html>

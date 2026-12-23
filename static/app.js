@@ -62,8 +62,8 @@ function toast(message, bad = false) {
   $('toasts').append(node);
   setTimeout(() => node.remove(), bad ? 7000 : 4200);
 }
-function confirmAsk(title, note, ok) {
-  const dlg = $('confirm');
+function confirmAsk(title, note, ok, tone = 'danger') {
+  const dlg = $('confirm'); $('c-ok').className = tone;
   setText($('c-title'), title); setText($('c-note'), note); setText($('c-ok'), ok);
   dlg.returnValue = '';
   dlg.showModal();
@@ -90,7 +90,8 @@ function clipInfo(c) {
   if (plan) { const crop = plan.some(f => f !== 'wide'), wide = plan.includes('wide'); framing = crop && wide ? 'Primer plano + general' : crop ? 'Primer plano' : 'Plano general'; }
   const captions = e.captions_source === 'editor' ? 'Subtítulos revisados' : e.subtitles === false ? 'Sin subtítulos' : 'Subtítulos automáticos';
   const text = (c.text || '').trim();
-  const title = vir?.hook_text || e.manual_edit?.title || sel?.on_screen_title_hook || (text ? text.slice(0, 80) + (text.length > 80 ? '…' : '') : 'Clip sin título');
+  const clean = s => s && text.startsWith(s) && text.length > s.length ? s.replace(/[\s,;:]*\S*$/, '').replace(/[.,;:]+$/, '') + '…' : s;  // automatic titles are cut mid-word
+  const title = vir?.hook_text || clean(e.manual_edit?.title) || sel?.on_screen_title_hook || (text ? text.slice(0, 80) + (text.length > 80 ? '…' : '') : 'Clip sin título');
   const channel = c.source_channel || c.source_title || platform(c.source_url) || 'Fuente desconocida';
   return {title, origin, moment, length, framing, captions, channel, platform: platform(c.source_url), lang: LANGS[c.language] || null, text, viral: vir || null};
 }
@@ -104,12 +105,18 @@ function route() {
   for (const a of document.querySelectorAll('.nav a')) {
     if (a.dataset.view === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  document.querySelector('.side').classList.toggle('more', !['panel', 'produccion', 'directos', 'pistas'].includes(S.view));
   document.title = (S.view === 'panel' ? '' : $('view-' + S.view).dataset.title + ' · ') + 'PeriodClips';
   if (S.view !== 'pistas') $('lead-video').pause();
   stopAllPreviews();
   render();
 }
-addEventListener('hashchange', () => { route(); $('main').scrollTop = 0; });
+addEventListener('hashchange', () => { sideSheet(false); route(); $('main').scrollTop = 0; });
+// Phones: four main sections in the bar, everything else in a sheet.
+function sideSheet(on) { const side = document.querySelector('.side'); side.classList.toggle('open', on); $('nav-more').setAttribute('aria-expanded', String(on)); setText($('nav-more').querySelector('span'), on ? 'Cerrar' : 'Más'); }
+$('nav-more').addEventListener('click', e => { e.stopPropagation(); sideSheet(!document.querySelector('.side').classList.contains('open')); });
+document.addEventListener('click', e => { if (!e.target.closest('.side') || e.target.closest('.side-foot>button')) sideSheet(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sideSheet(false); });
 
 // ---------- polling ----------
 async function refresh() {
@@ -206,8 +213,7 @@ addEventListener('resize', () => setDockH(dockH));
 function toggleDock() { const eff = Math.min(dockH, fitHeight()); setDockH(eff < 200 ? dockMax() : 112, true); }
 
 const addTile = el('button', {type: 'button', class: 'tile-add', title: 'Grabar otro directo'}, icon('plus'), el('span', {}, 'Añadir directo'));
-const emptyNote = el('span', {class: 'dock-empty-note'}, 'No hay directos en grabación. Pega un enlace de YouTube o Twitch para empezar.');
-$('dock-rail').append(addTile, emptyNote);
+$('dock-rail').append(addTile);
 addTile.addEventListener('click', openAdd);
 
 function createTile(s) {
@@ -293,7 +299,6 @@ function renderDock() {
   addTile.hidden = addTile.disabled = list.length >= max;
   addTile.title = addTile.disabled ? `Ya hay ${max} directos grabándose` : 'Grabar otro directo';
   $('dock').classList.toggle('empty', !list.length);
-  emptyNote.hidden = !!list.length;
   const lives = list.filter(s => !s.vod).length, ups = list.length - lives;
   setText($('dock-summary'), list.length ? [lives && `${lives} en directo`, ups && `${ups} ${ups === 1 ? 'video' : 'videos'} en análisis`].filter(Boolean).join(' · ') : 'Sin directos');
   setDockH(dockH);
@@ -386,7 +391,7 @@ function openAdd() {
   $('add-dialog').showModal(); $('add-url').focus();
 }
 $('add-cancel').addEventListener('click', () => $('add-dialog').close());
-$('add-live-2').addEventListener('click', openAdd);
+for (const id of ['add-live-2', 'panel-add']) $(id).addEventListener('click', openAdd);
 $('add-form').addEventListener('submit', async e => {
   e.preventDefault();
   const go = $('add-go'); if (go.disabled) return;
@@ -441,7 +446,7 @@ function publishInfo(c) {
 function cardKey(c) { const i = clipInfo(c); return JSON.stringify([i.title, i.origin, i.moment, Math.round(i.length), i.framing, i.captions, i.channel, c.kept, c.watchlist, S.sel.has(c.id), publishInfo(c).tags]); }
 function createCard(c) {
   const i = clipInfo(c);
-  const chips = el('div', {class: 'chips'}, el('span', {class: 'chip origin'}, i.origin), i.moment && el('span', {class: 'chip moment'}, i.moment));
+  const chips = el('div', {class: 'chips'}, i.origin !== 'Automático' && el('span', {class: 'chip origin'}, i.origin), i.moment && el('span', {class: 'chip moment'}, i.moment));
   const watch = el('button', {type: 'button', dataset: {act: 'watch'}, 'aria-pressed': String(!!c.watchlist), 'aria-label': c.watchlist ? 'Quitar de Watchlist' : 'Mover a Watchlist', title: c.watchlist ? 'Quitar de Watchlist' : 'Mover a Watchlist'}, icon('star'));
   const picked = S.sel.has(c.id), pi = publishInfo(c);
   const card = el('article', {class: 'card' + (picked ? ' selected' : ''), dataset: {id: c.id}, tabIndex: 0, 'aria-label': i.title},
@@ -462,10 +467,8 @@ function createCard(c) {
       el('div', {class: 'tags'},
         ...pi.tags.map(([cls, text]) => el('span', {class: 'tag ' + (cls === 'pub' ? 'ok pub' : cls === 'bad' ? 'bad' : cls === 'wait' ? 'wait' : '')}, text)),
         c.kept && !pi.published ? el('span', {class: 'tag ok'}, 'Aprobado') : null,
-        c.watchlist ? el('span', {class: 'tag watch'}, 'Watchlist') : null,
-        i.framing && el('span', {class: 'tag'}, i.framing),
-        el('span', {class: 'tag'}, i.captions),
-        i.lang && el('span', {class: 'tag'}, i.lang))));
+        !c.kept && !pi.tags.length ? el('span', {class: 'tag'}, 'Sin revisar') : null,
+        c.watchlist ? el('span', {class: 'tag watch'}, 'Watchlist') : null)));
   card.dataset.key = cardKey(c);
   const v = card.querySelector('video');
   v.addEventListener('timeupdate', () => { if (v.duration) card.querySelector('.progress i').style.width = (100 * v.currentTime / v.duration) + '%'; });
@@ -484,10 +487,11 @@ function renderGrid(name, list) {
 function renderPanel() {
   const all = clips(), list = filteredClips();
   const pending = all.filter(c => !c.kept).length, watch = all.filter(c => c.watchlist).length;
-  setText($('panel-sub'), all.length ? `${all.length} ${all.length === 1 ? 'clip' : 'clips'} · ${pending} sin revisar · ${watch} en Watchlist. Pasa el cursor por un clip para verlo.` : 'Aquí aparecen los clips tomados de tus directos.');
   for (const id of [...S.sel]) if (!clipById(id)) S.sel.delete(id);
   const published = all.filter(c => publishInfo(c).published).length;
-  if (all.length) setText($('panel-sub'), `${all.length} ${all.length === 1 ? 'clip' : 'clips'} · ${published} publicados · ${pending} sin revisar · ${watch} en Watchlist. Marca varios con el círculo para publicarlos juntos.`);
+  setText($('panel-sub'), !all.length ? 'Aquí aparecen los clips de tus directos y videos.' : pending ? `${pending} ${pending === 1 ? 'clip espera' : 'clips esperan'} tu revisión.` : 'Todo revisado.');
+  const n = {all: all.length, pending, kept: all.length - pending, published, unpublished: all.length - published, watch};
+  for (const b of document.querySelectorAll('[data-filter]')) b.dataset.n = n[b.dataset.filter];
   renderGrid('panel', list);
   renderBulk();
   const empty = $('empty-panel');
@@ -521,12 +525,8 @@ $('bulk-clear').addEventListener('click', () => { S.sel.clear(); renderPanel(); 
 $('bulk-all').addEventListener('click', () => { for (const c of filteredClips()) S.sel.add(c.id); renderPanel(); });
 $('bulk-send').addEventListener('click', () => openSocialSend(clips().filter(c => S.sel.has(c.id)).map(c => c.id)));
 function renderAttention() {
-  const d = S.data, items = [];
-  const unrated = (d.review_leads || []).filter(l => l.status === 'ready' && !l.verdict).length;
-  const ready = (d.batches || []).filter(b => b.status === 'ready').length;
+  const items = [];
   const broken = sessions().filter(s => s.errors);
-  if (unrated) items.push(['#pistas', unrated, unrated === 1 ? 'pista por valorar' : 'pistas por valorar', '']);
-  if (ready) items.push(['#lotes', ready, ready === 1 ? 'lote listo para la IA' : 'lotes listos para la IA', '']);
   for (const s of broken) items.push(['#directos', s.errors, `minuto(s) con error en ${s.channel || platform(s.url)}`, 'warn']);
   const box = $('attention'), key = JSON.stringify(items);
   box.hidden = !items.length;
@@ -616,11 +616,15 @@ function showViewerClip() {
   const chipsKey = JSON.stringify([i.origin, i.moment, c.kept, c.watchlist]);
   if ($('v-chips').dataset.key !== chipsKey) {
     $('v-chips').dataset.key = chipsKey;
-    $('v-chips').replaceChildren(...[el('span', {class: 'chip origin'}, i.origin), i.moment && el('span', {class: 'chip moment'}, i.moment), c.kept ? el('span', {class: 'chip origin'}, 'Aprobado') : null, c.watchlist ? el('span', {class: 'chip moment'}, 'Watchlist') : null].filter(Boolean));
+    $('v-chips').replaceChildren(...[i.origin !== 'Automático' && el('span', {class: 'chip origin'}, i.origin), i.moment && el('span', {class: 'chip moment'}, i.moment), c.kept ? el('span', {class: 'chip origin'}, 'Aprobado') : null, c.watchlist ? el('span', {class: 'chip moment'}, 'Watchlist') : null].filter(Boolean));
   }
   setText($('v-title'), i.title);
+  setText($('v-line'), [i.channel, mmss(i.length), i.lang, ago(c.created)].filter(Boolean).join(' · '));
+  const sent = (S.social[c.id] || []).filter(r => r.status === 'published' && r.public_url), sentKey = JSON.stringify(sent.map(r => r.public_url));
+  $('v-sent').hidden = !sent.length;
+  if ($('v-sent').dataset.key !== sentKey) { $('v-sent').dataset.key = sentKey; $('v-sent').replaceChildren('Publicado en', ...sent.map(r => el('a', {href: r.public_url, target: '_blank', rel: 'noopener noreferrer'}, socialPlatform(r)))); }
   const facts = [['Fuente', [i.channel, i.platform].filter(Boolean).join(' · ')], ['Momento', i.moment || 'Sin clasificar'], ['Origen', i.origin],
-    ['Duración', mmss(i.length)], ['Encuadre', i.framing || '—'], ['Subtítulos', i.captions], ['Idioma', i.lang || '—'], ['Creado', dateTime(c.created)]];
+    ['Encuadre', i.framing || '—'], ['Subtítulos', i.captions], ['Creado', dateTime(c.created)]];
   const factsKey = JSON.stringify(facts);
   if ($('v-facts').dataset.key !== factsKey) { $('v-facts').dataset.key = factsKey; $('v-facts').replaceChildren(...facts.flatMap(([k, val]) => [el('dt', {}, k), el('dd', {}, val)])); }
   setText($('v-text'), i.text || 'No hay transcripción.');
@@ -628,7 +632,8 @@ function showViewerClip() {
   $('v-watch').setAttribute('aria-pressed', String(!!c.watchlist));
   setText($('v-watch').querySelector('span'), c.watchlist ? 'En Watchlist' : 'Añadir a Watchlist');
   $('v-social').hidden = S.data?.social_publish !== true;
-  setText($('v-social'), c.kept ? 'Enviar a redes' : 'Aprobar y enviar a redes');
+  setText($('v-social'), sent.length ? 'Publicar en otra red' : c.kept ? 'Publicar' : 'Aprobar y publicar');
+  $('v-social').classList.toggle('primary', !sent.length); $('v-keep').hidden = !!c.kept;
   $('v-keep').disabled = !!c.kept; setText($('v-keep').querySelector('span'), c.kept ? 'Aprobado' : 'Aprobar');
   const pos = S.vids.indexOf(S.vid);
   $('v-prev').disabled = pos <= 0; $('v-next').disabled = pos < 0 || pos >= S.vids.length - 1;
@@ -1001,6 +1006,8 @@ function renderDiscover() {
       el('button', {type: 'button', class: 'icon', dataset: {remove: s.id}, 'aria-label': 'Quitar ' + s.label, title: 'Quitar'}, icon('x'))))
       : [el('li', {class: 'muted'}, 'Añade un canal (twitch.tv/illojuan), una categoría (twitch.tv/directory/category/grand-theft-auto-vi), un canal de YouTube (@canal) o una búsqueda («gta 6»).')]));
   }
+  if (!D.opened) { D.opened = true; $('disc-setup').open = !d.sources.length; }
+  setText($('disc-summary'), `${d.sources.length} ${d.sources.length === 1 ? 'fuente' : 'fuentes'} · automático ${d.settings.auto ? 'encendido' : 'apagado'}`);
   // settings
   if (!D.settingsDirty && !document.activeElement?.closest('.disc-settings')) {
     $('disc-auto').checked = d.settings.auto; $('disc-every').value = String(d.settings.every_hours);
@@ -1031,7 +1038,7 @@ function renderDiscover() {
 function discCard(i) {
   const img = el('img', {src: i.thumb || '', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer'});
   img.addEventListener('error', () => img.remove());
-  const why = i.reasons?.length ? i.reasons.map(r => `${r.feature} ${r.x > 1 ? '+' : '−'}${Math.round(Math.abs(r.x - 1) * 100)} %`).join(' · ') : 'Por popularidad (aún sin preferencias aprendidas)';
+  const why = i.reasons?.length ? i.reasons.map(r => `${r.feature} ${r.x > 1 ? '+' : '−'}${Math.round(Math.abs(r.x - 1) * 100)} %`).join(' · ') : '';
   const action = i.status === 'new' || i.status === 'failed'
     ? [i.buildable ? el('button', {type: 'button', class: 'primary', dataset: {build: i.key}}, i.status === 'failed' ? 'Reintentar' : 'Crear clip')
                    : el('button', {type: 'button', dataset: {full: i.url}, title: 'Lo descarga y analiza entero, como un video subido'}, 'Analizar completo'),
@@ -1048,7 +1055,7 @@ function discCard(i) {
         el('span', {}, el('b', {}, compact.format(i.velocity || 0)), '/h'),
         i.created_at ? el('span', {}, ago(i.created_at)) : null,
         el('span', {class: 'score', title: 'Puntuación: popularidad × lo aprendido'}, el('b', {}, num.format(i.score)))),
-      el('p', {class: 'why'}, why),
+      why && el('p', {class: 'why'}, why),
       i.error ? el('p', {class: 'disc-err'}, i.error) : null,
       !i.buildable && i.status === 'new' ? el('p', {class: 'small'}, 'YouTube aún no muestra «lo más repetido» en este video. Puedes analizarlo completo.') : null,
       el('div', {class: 'row'}, ...action, el('a', {class: 'button quiet', href: i.url, target: '_blank', rel: 'noopener'}, 'Original'))));
@@ -1174,10 +1181,12 @@ function socialFields(reset=true) {
   $('tk-privacy').required=tkLive; $('tk-consent').required=tkLive;
   if (tkLive) loadTikTok(selected.find(a=>a.platform==='tiktok'));
   $('social-media-row').hidden=p!=='buffer'; $('social-media').required=p==='buffer';
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   $('social-title-row').hidden=!yt || isBulk(); $('social-title').required=yt && !isBulk();
   $('social-time-row').hidden=mode!=='schedule'; $('social-time').required=mode==='schedule';
   $('social-submit').disabled=!selected.length || Social.saving;
   const saved=readSocialRoute().length;
+  $('social-save-route').hidden=!Social.accounts.length;
   $('social-save-route').disabled=!routeKey() || !Social.accounts.length || Social.saving || (!saved && !selected.length);
   setText($('social-save-route'),saved && !selected.length ? 'Quitar ruta guardada' : 'Guardar destinos para este idioma');
   const count=selected.length ? ` · ${isBulk()?Social.clips.length+' clips × ':''}${selected.length} ${selected.length===1?'cuenta':'cuentas'}` : '';
@@ -1224,7 +1233,7 @@ function renderSocialDestinations({useRoute=false,keepSelection=true}={}) {
     const full=done>=total;
     const input=el('input',{type:'checkbox',value:a.id,disabled:full,checked:!full && selected.has(a.id)});
     const prior=Social.history.find(r=>r.provider===provider && r.account_id===a.id);
-    const note=!done ? null : total===1 ? (prior ? `En historial · ${prior.status}` : 'Envío no confirmado · revisa el resultado')
+    const note=!done ? null : total===1 ? (prior ? `Ya enviado · ${sentStatus(prior.status)}` : 'Envío no confirmado · revisa el resultado')
       : full ? 'Ya enviado en todos' : `Ya enviado en ${done} de ${total} · se saltarán`;
     return el('label',{class:'social-choice'},input,el('span',{},el('b',{},socialLabel(a)),note && el('small',{},note)));
   });
@@ -1233,12 +1242,12 @@ function renderSocialDestinations({useRoute=false,keepSelection=true}={}) {
   const unavailable=route.filter(id=>!rows.some(x=>x.querySelector('input').value===id && !x.querySelector('input').disabled)).length;
   setText($('social-route-note'), !routeKey() ? 'Elige un idioma si quieres recordar destinos.' :
     (route.length ? `Ruta guardada: ${route.length} ${route.length===1?'cuenta':'cuentas'}${unavailable ? ` · ${unavailable} no disponibles` : ''}.` :
-      'Sin ruta guardada. Marca solo las cuentas que quieres usar para este idioma.') + (useRoute && matched ? ' Revisa la selección antes de enviar.' : ''));
+      (Social.accounts.length ? 'Marca las cuentas donde quieres publicarlo.' : '')) + (useRoute && matched ? ' Revisa la selección antes de enviar.' : ''));
   socialFields();
 }
 async function socialAccounts() {
   const token=++Social.request,p=$('social-provider').value,cids=[...Social.clips];
-  Social.accounts=[];renderSocialDestinations({keepSelection:false});
+  Social.accounts=[];$('social-key-bad').hidden=true;renderSocialDestinations({keepSelection:false});
   if (!p) return;
   setText($('social-send-state'),'Cargando cuentas…');
   try {
@@ -1247,17 +1256,21 @@ async function socialAccounts() {
     Social.accounts=d.accounts;Social.history=hist.flat();
     setText($('social-send-state'),d.accounts.length ? '' : 'No hay cuentas de video disponibles. Conéctalas en el proveedor.');
     renderSocialDestinations({useRoute:true});
-  } catch(err) {if(token===Social.request)setText($('social-send-state'),err.message);}
+  } catch(err) {if(token===Social.request){setText($('social-send-state'),'');setText($('social-key-why'),err.message);$('social-key-bad').hidden=false;setText($('social-route-note'),'Las cuentas aparecerán cuando la conexión funcione.');}}
 }
+$('social-rekey').addEventListener('click',async()=>{const p=$('social-provider').value;$('social-send').close();await openSocialSetup();$('social-key-provider').value=p;connectionState();$('social-key').focus();});
+for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click',()=>{$('social-mode').value=b.dataset.mode;socialFields();});
+const SENT={published:'Publicado',scheduled:'Programado',draft:'Borrador',failed:'Falló',error:'Falló',pending:'En proceso',processing:'En proceso',publishing:'Publicando',partial:'Publicado en parte'};
+const sentStatus=x=>SENT[x]||x;
 async function socialHistory() {
   const cids=[...Social.clips], key=cids.join();
   const rows=(await Promise.all(cids.map(id=>request(socialPath(id))))).flat();
   if (Social.clips.join()!==key)return;
   Social.history=rows;
-  const multi=cids.length>1;
+  const multi=cids.length>1; $('social-past').hidden=!rows.length;
   $('social-history').replaceChildren(...rows.map(r=>el('div',{class:'social-receipt'},
-    el('b',{},(multi?`${clipInfo(clipById(r.clip_id)||{}).title||''} · `:'')+`${providerName(r.provider)} · ${r.platform} · ${r.account_name}`),
-    el('span',{},`${r.verified ? r.status : 'Sin confirmar · '+r.status}${r.remote_id ? ' · '+r.remote_id : ''}`),
+    el('b',{},(multi?`${clipInfo(clipById(r.clip_id)||{}).title||''} · `:'')+`${socialPlatforms[r.platform]||r.platform} · ${r.account_name}`),
+    el('span',{},r.verified ? sentStatus(r.status) : 'Sin confirmar · '+sentStatus(r.status)),
     r.public_url && el('a',{href:r.public_url,target:'_blank',rel:'noopener noreferrer'},'Ver publicación'),
     r.remote_id && el('button',{type:'button',dataset:{receipt:r.id}},'Actualizar estado'))));
 }
@@ -1283,7 +1296,10 @@ async function openSocialSend(ids) {
     $('social-language').value=langs.length===1 && ['es','en','pt'].includes(langs[0]) ? langs[0] : '';
     $('social-provider').replaceChildren(...ps.map(p=>el('option',{value:p},providerName(p))));
     const unapproved=list.filter(c=>!c.kept).length;
-    setText($('social-send-title'), bulk ? `Publicar ${list.length} clips` : 'Enviar a redes');
+    setText($('social-send-title'), bulk ? `Publicar ${list.length} clips` : 'Publicar clip');
+    $('social-provider-row').hidden=ps.length<2; $('social-past').open=false;
+    const art=list.slice(0,4); $('social-art').classList.toggle('many',bulk);
+    $('social-art').replaceChildren(...art.map(c=>el('img',{src:`/api/clip/${encodeURIComponent(c.id)}/poster.jpg`,alt:''})),...(list.length>4?[el('span',{},`y ${list.length-4} más`)]:[]));
     setText($('social-clip-name'), (bulk ? list.map(c=>clipInfo(c).title).join(' · ') : first.title) +
       (unapproved ? ` · ${unapproved===1?'se aprobará':`se aprobarán ${unapproved}`} al enviar` : ''));
     $('social-title').value=first.title.slice(0,100);
@@ -1301,7 +1317,7 @@ $('v-social').addEventListener('click',async ()=>{
   const c=clipById(S.vid); if(!c)return;
   try {
     if(!c.kept){ await request('/api/clip/'+encodeURIComponent(c.id)+'/keep','POST',{}); c.kept=1;
-      $('v-keep').disabled=true; setText($('v-keep').querySelector('span'),'Aprobado'); setText($('v-social'),'Enviar a redes'); refresh(); }
+      $('v-keep').disabled=true; setText($('v-keep').querySelector('span'),'Aprobado'); refresh(); }
   } catch(err){toast(err.message,true);return;}
   openSocialSend([c.id]);
 });
@@ -1352,7 +1368,7 @@ $('social-send-form').addEventListener('submit',async e=>{
           const r=await request(socialPath(cid),'POST',{...base,account_id:target.id,caption:captions[cid],
             title:(bulk?name:$('social-title').value).slice(0,100),
             ...(target.platform==='tiktok'&&mode!=='draft'?{tiktok:tiktokChoice()}:{})},300000);
-          results.push([name,socialLabel(target),r.verified ? r.status : 'Sin confirmar · no reenviar']);
+          results.push([name,socialLabel(target),r.verified ? sentStatus(r.status) : 'Sin confirmar · no reenviar']);
         } catch(err) {
           // A timed-out response can still become a remote post. Never resubmit it here.
           Social.blocked.add(blockKey(provider,target.id,cid));
@@ -1444,18 +1460,21 @@ async function loadAutopilot(){
   try{
     const d=await request('/api/autopilot'), on=d.settings.enabled, w=d.windows||[];
     const live=w.filter(x=>x.status==='collecting'), last=w.find(x=>x.status!=='collecting');
-    const parts=[on?`Automático activo: 1 clip por directo cada ${Math.round(d.settings.window_minutes/60)} h`:'Automático en pausa'];
-    for(const x of live)parts.push(`${x.title||x.channel||'directo'} · ${Math.round((x.seconds||0)/60)}/${Math.round((x.target_seconds||0)/60)} min`);
-    if(last)parts.push(`Última ventana: ${AP_STATE[last.status]||last.status}`);
-    if((d.disconnected||[]).length)parts.push(`⚠ Desconectada: ${d.disconnected.join(', ')} — reconéctala en Zernio`);
+    const parts=[on?`Automático: 1 clip cada ${Math.round(d.settings.window_minutes/60)} h`:'Publicación automática en pausa'], more=[], off=d.disconnected||[];
+    for(const x of live)more.push(`${x.title||x.channel||'directo'} · ${Math.round((x.seconds||0)/60)}/${Math.round((x.target_seconds||0)/60)} min`);
+    if(last)more.push(`Última ventana: ${AP_STATE[last.status]||last.status}`);
+    if(off.length)parts.push(`Reconecta ${off.join(', ')} en Zernio`);
     const waiting=(d.retry||[]).filter(r=>r.status==='pending').length;
     if(waiting)parts.push(`${waiting} envío(s) en cola`);
     setText($('autopilot-line'),parts.join(' · '));
+    $('auto-chip').title=more.join('\n');$('auto-chip').dataset.on=on?'1':'';$('auto-chip').dataset.warn=off.length?'1':'';
     const b=$('autopilot-toggle');b.hidden=false;setText(b,on?'Pausar':'Activar');b.dataset.on=on?'1':'';
   }catch{setText($('autopilot-line'),'Automático: sin conexión con el motor');}
 }
 $('autopilot-toggle').addEventListener('click',async e=>{
-  const b=e.currentTarget;b.disabled=true;
+  const b=e.currentTarget;
+  if(!b.dataset.on && !await confirmAsk('¿Activar la publicación automática?','PeriodClips publicará clips de tus directos en tus cuentas sin pedirte revisión. Puedes pausarla cuando quieras.','Activar','primary'))return;
+  b.disabled=true;
   try{await request('/api/autopilot','PUT',{enabled:!b.dataset.on});await loadAutopilot();}catch(err){toast(err.message,true);}finally{b.disabled=false;}
 });
 loadAutopilot();setInterval(loadAutopilot,30000);

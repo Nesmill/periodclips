@@ -8,7 +8,7 @@ const q = (sel, base = root) => base.querySelector(sel);
 const STAGES = {idea: 'Idea', guion: 'Guion', mundo: 'Mundo', storyboard: 'Storyboard', tomas: 'Tomas', montaje: 'Montaje'};
 const STATE = {open: 'Por hacer', working: 'En curso', review: 'Espera tu revisión', changes: 'Con cambios pedidos', approved: 'Aprobada'};
 const KIND = {brief: 'Idea', scene: 'Escena', character: 'Personaje', location: 'Lugar', prop: 'Objeto', shot: 'Plano', audio: 'Audio'};
-const HINT = {corto: 'Una escena con principio y final', anime: 'Episodios con personajes fijos', anuncio: 'Gancho, producto y llamada', historia: 'Hechos reales con fuentes', explicador: 'Una idea, bien contada', libre: 'Empieza en blanco'};
+const HINT = {corto: 'Una escena con principio y final', anime: 'Episodios con personajes fijos', anuncio: 'Gancho, producto y llamada', historia: 'Hechos reales con fuentes', explicador: 'Una idea, bien contada', libre: 'Con tu propia estructura'};
 let P = null, formats = {}, tab = '', timer = 0, seen = 0, busy = false, models = {};
 
 async function api(path, body, method) {
@@ -54,8 +54,19 @@ function ask(title, text, action, {input, danger} = {}) {
     d.addEventListener('close', () => done(out));
   });
 }
-function newProject() {
-  const d = dialog(`<form><h3>Nueva producción</h3><div class="pd-fmt" role="radiogroup" aria-label="Formato">${Object.entries(formats).map(([k, f], i) => `<label><input type="radio" name="format" value="${k}" ${i ? '' : 'checked'}>${esc(f.label)}<span>${esc(HINT[k])}</span></label>`).join('')}</div>
+// Each format is drawn as its real frame shape with the way that kind of video is usually composed.
+const LOOK = {
+  corto: '<path class="s1" d="M0 0h160v90H0z"/><circle class="s3" cx="118" cy="30" r="13"/><path class="b" d="M0 58l18-9 16 6 22-12 20 11 24-8 26 10 34-9v43H0z"/><path class="k" d="M106 66V36l7-8 7 8v30z"/><circle class="halo" cx="113" cy="39" r="13"/><circle class="g" cx="113" cy="39" r="2.600"/><path class="k" d="M0 66h160v24H0z"/><path class="c" d="M96 70h34v1.500H96zM102 75h22v1.500h-22z"/><path class="i" d="M44 68V56a4 4 0 0 1 8 0v12z"/><circle class="i" cx="48" cy="49.500" r="3"/><path class="k" d="M0 0h160v10H0zM0 80h160v10H0z"/>',
+  anime: '<path class="s1" d="M0 0h160v90H0z"/><path class="b" d="M0 0h88L68 90H0z"/><path class="l" d="M4 10l26 18M2 26l20 10M60 6L46 24M76 14L56 30"/><path class="i" d="M12 90c1-20 12-27 24-27s22 7 24 27z"/><circle class="i" cx="36" cy="45" r="16"/><path class="k" d="M18 45c-2-18 8-25 20-24 13 0 18 11 15 24-3-8-7-11-12-13-5 5-14 7-23 13z"/><circle class="g" cx="31" cy="48" r="2.300"/><circle class="g" cx="43" cy="48" r="2.300"/><path class="c" d="M94 0h66v41H85z"/><path class="l" d="M122 0l-6 41M136 0l-2 41M150 0l4 41M108 0L98 41"/><path class="i" d="M118 41c0-9 5-13 11-13s11 4 11 13z"/><path class="b" d="M83.500 47H160v43H74z"/><circle class="halo" cx="120" cy="68" r="17"/><path class="g" d="M120 56l3.500 8.500L132 68l-8.500 3.500L120 80l-3.500-8.500L108 68l8.500-3.500z"/>',
+  anuncio: '<path class="s1" d="M0 0h90v160H0z"/><path class="i" d="M12 16h50v8H12zM12 29h34v8H12z"/><circle class="halo" cx="45" cy="82" r="31"/><ellipse class="k" cx="45" cy="112" rx="24" ry="4"/><path class="c" d="M33 62h24v48H33z"/><path class="i" d="M38 53h14v9H38z"/><path class="g" d="M33 76h24v18H33z"/><rect class="g" x="12" y="132" width="66" height="15" rx="7.500"/>',
+  historia: '<path class="s1" d="M0 0h90v160H0z"/><circle class="s3" cx="64" cy="54" r="12"/><path class="b" d="M0 104l20-24 16 15 24-32 30 38v59H0z"/><path class="k" d="M22 108V76h7v5h6v-5h7v5h6v-5h7v32z"/><path class="g" d="M36 108V97a4 4 0 0 1 8 0v11z"/><path class="i" d="M12 16h42v8H12zM12 29h26v6H12z"/><path class="l" d="M14 136h62"/><circle class="g" cx="18" cy="136" r="4.500"/><circle class="i" cx="45" cy="136" r="4"/><circle class="i" cx="72" cy="136" r="4"/>',
+  explicador: '<path class="s1" d="M0 0h160v90H0z"/><path class="i" d="M16 24h48v8H16zM16 40h40v4H16zM16 49h44v4H16zM16 58h30v4H16z"/><circle class="halo" cx="114" cy="45" r="38"/><circle class="c" cx="114" cy="45" r="25"/><path class="g" d="M114 45V20a25 25 0 0 1 21.650 37.500z"/><circle class="s1" cx="114" cy="45" r="11"/>',
+  libre: '<path class="s1" d="M0 0h90v160H0z"/><path class="l" d="M30 0v160M60 0v160M0 53h90M0 107h90"/><path class="p" d="M45 68v24M33 80h24"/>'
+};
+const frame = (k, f) => { const tall = ['9:16', '4:5'].includes(f.aspect) || k === 'libre'; return `<svg class="pd-look ${tall ? 'tall' : ''}" viewBox="0 0 ${tall ? '90 160' : '160 90'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${LOOK[k] || LOOK.libre}</svg>`; };
+const starters = () => `<div class="pd-start">${Object.entries(formats).map(([k, f]) => `<button data-new="${k}"><span class="pd-look-box">${frame(k, f)}</span><b>${esc(k === 'libre' ? 'En blanco' : f.label)}</b><span>${esc(HINT[k] || '')}</span></button>`).join('')}</div>`;
+function newProject(want) {
+  const d = dialog(`<form><h3>Nueva producción</h3><div class="pd-fmt" role="radiogroup" aria-label="Formato">${Object.entries(formats).map(([k, f], i) => `<label><input type="radio" name="format" value="${k}" ${(formats[want] ? k === want : !i) ? 'checked' : ''}>${esc(f.label)}<span>${esc(HINT[k])}</span></label>`).join('')}</div>
     <div class="two"><label>Título<input name="title" required maxlength="120" autocomplete="off"></label><label>Proporción<select name="aspect">${['16:9', '9:16', '1:1', '4:5', '21:9'].map(a => `<option>${a}</option>`).join('')}</select></label></div>
     <div id="pd-brief" style="display:grid;gap:12px"></div>
     <label>Estilo visual<textarea name="style" placeholder="Luz, color, textura y cámara. Se repite en cada imagen para que todo se vea igual."></textarea></label>
@@ -98,7 +109,7 @@ const FORM = {
   character: [['title', 'Nombre'], ['text', 'Aspecto, ropa y carácter', 5], ['voice', 'Voz'], ['prompt', 'Descripción para generar la imagen', 4]],
   location: [['title', 'Nombre'], ['text', 'Cómo es', 5], ['prompt', 'Descripción para generar la imagen', 4]],
   prop: [['title', 'Nombre'], ['text', 'Cómo es', 4], ['prompt', 'Descripción para generar la imagen', 4]],
-  shot: [['title', 'Título'], ['duration', 'Segundos'], ['camera', 'Cámara'], ['text', 'Qué se ve', 3], ['dialogue', 'Diálogo o narración', 2], ['prompt', 'Imagen: descripción del fotograma', 4], ['motion', 'Video: qué se mueve', 3]],
+  shot: [['title', 'Título'], ['text', 'Qué se ve', 3], ['camera', 'Cámara'], ['duration', 'Segundos'], ['dialogue', 'Diálogo o narración', 2], ['prompt', 'Descripción de la imagen', 4], ['motion', 'Movimiento del video', 3]],
   audio: [['title', 'Título'], ['role', 'Tipo'], ['text', 'Descripción o texto de la voz', 5]]
 };
 function player(t) {
@@ -106,16 +117,18 @@ function player(t) {
   if (t.state !== 'ready') return `<p>${esc(TAKE[t.state] || t.state)}${t.note ? '<br>' + esc(t.note) : ''}</p>`;
   return t.kind === 'image' ? `<img src="${media(t.file)}" alt="">` : t.kind === 'video' ? `<video src="${media(t.file)}" controls loop autoplay muted playsinline></video>` : `<audio src="${media(t.file)}" controls style="width:90%;margin:50px 0"></audio>`;
 }
+const AI = ['prompt', 'motion'];
+const nice = m => { for (const list of Object.values(models)) { const f = Array.isArray(list) && list.find(x => x.job_type === m); if (f) return f.display_name; } return String(m || '').replaceAll('_', ' ').replace(/(\d) (\d)/g, '$1.$2').replace(/^./, c => c.toUpperCase()); };
 const TAKE = {waiting: 'Espera tu permiso', sending: 'Enviando…', running: 'Generando…', cutting: 'Montando…', failed: 'Falló', unknown: 'Sin confirmar', check: 'Por verificar', ready: 'Lista'};
 function openItem(id, kind) {
   let it = id ? byId(id) : null; const type = it ? it.kind : kind, D = it ? it.data : {}, visual = !['brief', 'scene'].includes(type), stage = it ? stageOf(it) : '';
   const field = ([n, label, rows]) => {
     const v = Array.isArray(D[n]) ? D[n].join('\n') : D[n] ?? '';
     if (n === 'role') return `<label>${label}<select name="role"><option value="music" ${v !== 'voice' ? 'selected' : ''}>Música</option><option value="voice" ${v === 'voice' ? 'selected' : ''}>Voz</option></select></label>`;
-    return `<label>${label}${rows ? `<textarea name="${n}" rows="${rows}">${esc(v)}</textarea>` : `<input name="${n}" ${n === 'duration' ? 'type="number" min="0.5" max="60" step="0.5"' : 'autocomplete="off"'} value="${esc(n === 'duration' ? v || 4 : v)}">`}</label>`;
+    return `<label class="f-${n}">${label}${rows ? `<textarea name="${n}" rows="${rows}">${esc(v)}</textarea>` : `<input name="${n}" ${n === 'duration' ? 'type="number" min="0.5" max="60" step="0.5"' : 'autocomplete="off"'} value="${esc(n === 'duration' ? v || 4 : v)}">`}</label>`;
   };
-  const form = `<form style="padding:${visual && it ? 0 : '22px'}"><h3>${it ? esc(D.title || KIND[type]) : 'Añadir ' + KIND[type].toLowerCase()}</h3>${FORM[type].map(field).join('')}
-    <div class="end">${it ? '<button type="button" class="ghost left" data-del>Quitar</button>' : ''}<button type="button" class="ghost" data-close>Cerrar</button><button class="primary">${it ? 'Guardar cambios' : 'Añadir'}</button></div></form>`;
+  const form = `<form style="padding:${visual && it ? 0 : '22px'}"><h3>${it ? esc(D.title || KIND[type]) : 'Añadir ' + KIND[type].toLowerCase()}</h3>${FORM[type].filter(([n]) => !AI.includes(n)).map(field).join('')}${FORM[type].some(([n]) => AI.includes(n)) ? `<details ${AI.some(n => D[n]) ? 'open' : ''}><summary>Instrucciones para la IA</summary>${FORM[type].filter(([n]) => AI.includes(n)).map(field).join('')}</details>` : ''}
+    <div class="end foot">${it ? '<button type="button" class="ghost left" data-del>Quitar</button>' : ''}<button type="button" class="ghost" data-close>Cerrar</button><button class="primary">${it ? 'Guardar cambios' : 'Añadir'}</button></div></form>`;
   const d = dialog(visual && it ? `<div class="pd-item"><div data-media></div><div>${form}</div></div>` : form, visual && !!it);
   let shown = null;
   const paint = () => {
@@ -125,9 +138,9 @@ function openItem(id, kind) {
     const st = it.states[stage], sig = JSON.stringify([it.takes, st, cur?.id]); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
     box.innerHTML = `<div class="show">${player(cur?.state === 'waiting' && best(it, 'image') || cur)}</div>
       ${it.takes.length ? `<div class="pd-takes">${it.takes.map((t, n) => `<button type="button" data-take="${t.id}" aria-pressed="${t === cur}" aria-label="Toma ${it.takes.length - n}">${t.state === 'ready' && t.kind === 'image' ? `<img src="${media(t.file)}" alt="">` : t.state === 'ready' && t.kind === 'video' ? `<video src="${media(t.file)}#t=0.1" muted preload="metadata"></video>` : esc(t.state === 'ready' ? 'Audio' : TAKE[t.state])}</button>`).join('')}</div>` : ''}
-      ${cur?.state === 'waiting' ? `<div class="pd-pay"><p><b>${esc(cur.model)}</b><br>${esc(cur.prompt.slice(0, 220))}</p><button type="button" class="primary" data-start="${cur.id}" data-credits="${cur.credits}">Generar por ${cur.credits} créditos</button><button type="button" class="ghost" data-discard="${cur.id}">Descartar</button></div>` : ''}
+      ${cur?.state === 'waiting' ? `<div class="pd-pay"><p><b>${esc(nice(cur.model))}</b><br>${esc(cur.prompt.slice(0, 220))}</p><button type="button" class="primary" data-start="${cur.id}" data-credits="${cur.credits}">Generar por ${cur.credits} créditos</button><button type="button" class="ghost" data-discard="${cur.id}">Descartar</button></div>` : ''}
       ${cur?.state === 'check' ? `<button type="button" data-check="${cur.id}">Consultar de nuevo sin pagar</button>` : ''}
-      <div class="row">${cur?.state === 'ready' && !cur.chosen ? `<button type="button" class="primary" data-choose="${cur.id}">Usar esta toma</button>` : ''}<button type="button" data-upload>Subir archivo</button><button type="button" data-gen>Generar con Higgsfield</button>${cur && ['ready', 'failed', 'unknown'].includes(cur.state) ? `<button type="button" class="ghost" data-discard="${cur.id}">Descartar toma</button>` : ''}<input type="file" hidden accept="${type === 'audio' ? 'audio/*' : 'image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime'}"></div>
+      <div class="row">${cur?.state === 'ready' && !cur.chosen ? `<button type="button" class="primary" data-choose="${cur.id}">Usar esta toma</button>` : ''}<button type="button" data-upload>Subir archivo</button><button type="button" data-gen>Generar con IA</button>${cur && ['ready', 'failed', 'unknown'].includes(cur.state) ? `<button type="button" class="ghost" data-discard="${cur.id}">Descartar toma</button>` : ''}<input type="file" hidden accept="${type === 'audio' ? 'audio/*' : 'image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime'}"></div>
       <div class="row">${st === 'approved' ? '<span style="color:var(--green);font-weight:650">Aprobado</span><button type="button" class="ghost" data-v="open">Reabrir</button>' : '<button type="button" data-v="approved">Aprobar</button><button type="button" data-v="changes">Pedir cambios</button>'}</div><div data-genbox></div>`;
   };
   paint(); d.addEventListener('pd-refresh', paint);
@@ -155,7 +168,7 @@ async function generate(d, it, type) {
   const refs = P.items.filter(i => i !== it && ['character', 'location', 'prop'].includes(i.kind) && best(i, 'image')), own = want === 'video' && best(it, 'image'), linked = D.refs || [];
   const pref = {image: 'gpt_image_2_6', video: 'seedance_2_5', audio: 'seed_audio'}[want], keep = localStorage['pdModel_' + want] || pref;
   box.innerHTML = `<form data-genform style="padding:0"><label>Modelo<select name="model">${models[want].map(m => `<option value="${esc(m.job_type)}" ${m.job_type === keep ? 'selected' : ''}>${esc(m.display_name)}</option>`).join('')}</select></label><label>Descripción<textarea name="prompt" rows="5" required>${esc(base.filter(Boolean).join('\n'))}</textarea></label>
-    ${own ? `<label class="check"><input type="checkbox" name="ref" value="${own.id}" data-role="start_image" checked>Empezar desde el fotograma del storyboard</label>` : ''}${refs.length && want !== 'audio' ? `<div class="pd-stops">${refs.map(r => `<label class="check"><input type="checkbox" name="ref" value="${best(r, 'image').id}" ${linked.includes(r.id) ? 'checked' : ''}>${esc(r.data.title)}</label>`).join('')}</div>` : ''}
+    ${own ? `<label class="check"><input type="checkbox" name="ref" value="${own.id}" data-role="start_image" checked>Empezar desde el fotograma del storyboard</label>` : ''}${refs.length && want !== 'audio' ? `<div><p class="small" style="margin-bottom:8px">Referencias para mantener el mismo aspecto</p><div class="pd-refs">${refs.map(r => `<label><input type="checkbox" name="ref" value="${best(r, 'image').id}" ${linked.includes(r.id) ? 'checked' : ''}><img src="${media(best(r, 'image').file)}" alt=""><span>${esc(r.data.title)}</span></label>`).join('')}</div></div>` : ''}
     <div class="end"><button class="primary">Calcular precio</button></div></form>`;
   q('form', box).addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); const f = e.target; localStorage['pdModel_' + want] = f.model.value;
     guard(e.submitter, async () => { say('Consultando precio…', true); await api(`/items/${it.id}/cotizar`, {model: f.model.value, prompt: f.prompt.value, refs: [...f.querySelectorAll('[name=ref]:checked')].map(x => ({take: x.value, ...(x.dataset.role ? {role: x.dataset.role} : {})}))}); await load(); }); });
@@ -167,9 +180,9 @@ async function verdict(button, stage, v, item) {
 
 // ---------- drawing ----------
 function home(list) {
-  root.innerHTML = `<div class="pd-home"><header><div><h1>Producciones</h1><p>Cortos, anime, anuncios e historia, de la idea al montaje. Tu agente trabaja aquí y tú decides en cada etapa.</p></div><button data-connect>Conectar agente</button><button class="primary" data-new>Nueva producción</button></header>
+  root.innerHTML = `<div class="pd-home"><header><div><h1>Producciones</h1><p>Cortos, anime, anuncios e historia, de la idea al montaje. Tu agente trabaja aquí y tú decides en cada etapa.</p></div>${list.length ? '<button data-connect>Conectar agente</button><button class="primary" data-new>Nueva producción</button>' : ''}</header>
   ${list.length ? `<div class="pd-wall">${list.map(p => `<button class="pd-film" data-open="${p.id}"><span class="still">${p.cover ? `<img loading="lazy" src="/media/produccion/${p.id}/${p.cover}" alt="">` : '<em>Sin fotogramas</em>'}${p.agent_live ? '<span class="pd-livetag"><i class="pd-dot on"></i>Agente trabajando</span>' : ''}</span><h3>${esc(p.title)}</h3><span class="mono">${esc(formats[p.format]?.label)} · ${p.aspect} · ${p.shots} planos · ${clock(p.seconds)}</span><span class="pd-steps">${Object.keys(STAGES).map(k => `<i data-s="${p.stages[k]}"></i>`).join('')}</span><span class="mono ${p.waiting || p.stages[p.stage] === 'review' ? 'warn' : ''}" style="margin-top:7px">${p.waiting ? `${p.waiting} ${p.waiting === 1 ? 'generación espera' : 'generaciones esperan'} tu permiso` : `${STAGES[p.stage]}: ${STATE[p.stages[p.stage]].toLowerCase()}`}</span></button>`).join('')}</div>`
-    : '<div class="pd-empty"><b>Empieza tu primera producción</b>Elige un formato y escribe la idea. Puedes avanzar a mano o conectar un agente como Claude Code, Codex o Hermes para que escriba, dibuje y monte mientras lo ves.</div>'}</div>`;
+    : `<h2 class="pd-ask">¿Qué quieres crear?</h2>${starters()}<div class="pd-invite"><p><b>Deja que tu agente haga el trabajo</b>Conecta Claude Code, Codex o Hermes. Escribe, dibuja y monta aquí mientras lo ves, y se detiene donde tú digas.</p><button data-connect>Conectar agente</button></div>`}</div>`;
 }
 const ratio = () => P.aspect.replace(':', '/');
 function card(i, n) {
@@ -186,8 +199,9 @@ function canvas() {
   if (st === 'review') h += `<div class="pd-gate"><p>El agente terminó esta etapa y espera por ti<span>${esc(note?.text || '')}</span></p><button data-stage="changes">Pedir cambios</button><button class="primary" data-stage="approved">Aprobar etapa</button></div>`;
   const pay = P.items.flatMap(i => i.takes.filter(t => t.state === 'waiting' && (i.kind !== 'shot' || (t.kind === 'video') === (tab === 'tomas'))).map(t => [i, t])).filter(([i]) => stageOf(i) === tab);
   if (pay.length) h += `<div class="pd-gate"><p>${pay.length} ${pay.length === 1 ? 'generación espera' : 'generaciones esperan'} tu permiso<span>Abre el elemento para leer la descripción antes de gastar créditos de Higgsfield.</span></p><button class="primary" data-payall='${esc(JSON.stringify(pay.map(([, t]) => [t.id, t.credits])))}'>Generar por ${pay.reduce((a, [, t]) => a + t.credits, 0).toFixed(1).replace('.0', '')} créditos</button></div>`;
+  const order = Object.keys(STAGES), next = order[order.indexOf(tab) + 1], ready = {idea: kinds('brief').some(i => i.data.text), guion: kinds('scene').length, mundo: kinds('character', 'location', 'prop').length, storyboard: kinds('shot').length, tomas: kinds('shot').some(i => best(i, 'video')), montaje: kinds('cut').length}[tab];
   const tools = {idea: add('brief', 'Añadir nota'), guion: add('scene', 'Añadir escena'), mundo: add('character', 'Personaje') + add('location', 'Lugar') + add('prop', 'Objeto'), storyboard: add('shot', 'Añadir plano'), tomas: '', montaje: add('audio', 'Añadir música o voz')}[tab];
-  h += `<div class="pd-head"><h3>${STAGES[tab]}</h3>${tools}${st === 'approved' ? '<button class="ghost" data-stage="open">Reabrir etapa</button>' : st !== 'review' ? '<button data-stage="approved">Aprobar etapa</button>' : ''}</div>`;
+  h += `<div class="pd-head"><h3>${STAGES[tab]}</h3>${tools}${st === 'approved' ? `<button class="ghost" data-stage="open">Reabrir</button>${next ? `<button data-tab="${next}">Seguir a ${STAGES[next]}</button>` : ''}` : st !== 'review' && ready ? `<button data-stage="approved">${next ? 'Aprobar y seguir' : 'Aprobar'}</button>` : ''}</div>`;
   const doc = list => `<div class="pd-doc">${list.map(i => `<article data-item="${i.id}" tabindex="0" role="button"><div><h4>${esc(i.data.title)}</h4><span class="mono">${esc([i.data.place, i.data.time].filter(Boolean).join(' · '))}</span></div><div><p>${esc(i.data.text)}</p>${i.data.dialogue ? `<p class="say">${esc(i.data.dialogue)}</p>` : ''}${i.data.sources?.length ? `<p class="mono" style="margin-top:10px">Fuentes: ${esc(i.data.sources.join(' · '))}</p>` : ''}${i.states[stageOf(i)] === 'changes' ? '<p class="warn" style="margin-top:8px">Cambios pedidos</p>' : ''}</div></article>`).join('')}</div>`;
   const shots = kinds('shot');
   if (tab === 'idea') h += doc(kinds('brief'));
@@ -209,19 +223,28 @@ function counts(k) {
   const n = kinds('shot'), w = {idea: kinds('brief').filter(i => i.data.text).length + '/' + kinds('brief').length, guion: kinds('scene').length + ' escenas', mundo: kinds('character', 'location', 'prop').length + ' fichas', storyboard: `${n.filter(i => best(i, 'image')).length}/${n.length} fotogramas`, tomas: `${n.filter(i => best(i, 'video')).length}/${n.length} videos`, montaje: clock(n.reduce((a, i) => a + i.data.duration, 0))};
   return w[k];
 }
+// Repeated actions become one line, and the time appears only when it changes.
+function feedRows() {
+  const out = []; let at = '';
+  for (const f of P.feed) {
+    const last = out[out.length - 1]; if (last && last.text === f.text && last.who === f.who) { last.n++; continue; }
+    const now = new Date(f.ts * 1000).toLocaleTimeString('es', {hour: 'numeric', minute: '2-digit'}); out.push({...f, n: 1, at: now === at ? '' : now}); at = now;
+  }
+  return out;
+}
 function agentBox(d) {
-  put('.pd-now', `<b><i class="pd-dot ${d.agent_live ? 'on' : ''}"></i>${esc(d.agent || 'Agente')}</b>${P.paused ? '<p class="warn">En pausa. No puede cambiar nada hasta que lo reanudes.</p>' : d.agent_live ? `<p>${esc(d.doing || 'Conectado')}</p>` : `<p class="off">${d.agent ? 'Sin actividad ahora.' : 'Ningún agente conectado todavía.'}</p>`}`);
+  put('.pd-now', `<b><i class="pd-dot ${d.agent_live ? 'on' : ''}"></i>${esc(!d.agent || d.agent === 'mcp' ? 'Agente' : d.agent)}</b>${P.paused ? '<p class="warn">En pausa. No puede cambiar nada hasta que lo reanudes.</p>' : d.agent_live ? `<p>${esc(d.doing || 'Conectado')}</p>` : `<p class="off">${d.agent ? 'Sin actividad ahora.' : 'Ningún agente conectado todavía.'}</p>`}`);
 }
 function draw() {
   if (!q('.pd-work')) root.innerHTML = `<div class="pd-work"><div class="pd-bar"></div><div class="pd-rail" role="tablist" aria-label="Etapas"></div><div class="pd-canvas"></div><aside class="pd-agent" aria-label="Agente"><div class="pd-now" aria-live="polite"></div><div class="pd-log"></div><form class="pd-say"><textarea rows="1" aria-label="Mensaje para el agente" placeholder="Escribe al agente"></textarea><button class="primary">Enviar</button></form></aside><div class="pd-line"></div></div>`;
   tab ||= P.stage; const shots = kinds('shot'), total = shots.reduce((a, i) => a + i.data.duration, 0);
-  put('.pd-bar', `<button class="ghost" data-home>Producciones</button><h2>${esc(P.title)}</h2><span class="mono">${esc(formats[P.format]?.label || '')} · ${P.aspect}</span><span class="push"></span><button class="ghost" data-settings>${P.budget > 0 ? `${Math.max(0, P.budget - P.spent).toFixed(1)} créditos libres` : 'Ajustes'}</button><button data-pause>${P.paused ? 'Reanudar agente' : 'Pausar agente'}</button><button class="${P.agent_live ? 'ghost' : 'primary'}" data-connect>Conectar agente</button>`);
-  put('.pd-rail', Object.entries(STAGES).map(([k, v]) => `<button role="tab" data-tab="${k}" data-s="${P.stages[k]}" aria-selected="${k === tab}" ${k === tab ? 'aria-current="step"' : ''}><b>${v}</b><small>${P.stages[k] === 'review' ? 'Revísala' : P.stages[k] === 'changes' ? 'Con cambios' : P.stages[k] === 'approved' ? 'Aprobada' : counts(k)}</small></button>`).join(''));
+  put('.pd-bar', `<button class="ghost pd-back" data-home aria-label="Volver a Producciones" title="Volver a Producciones"><svg aria-hidden="true"><use href="#i-left"/></svg></button><h2>${esc(P.title)}</h2><span class="mono">${esc(formats[P.format]?.label || '')} · ${P.aspect}</span><span class="push"></span><button class="ghost" data-settings>${P.budget > 0 ? `${Math.max(0, P.budget - P.spent).toFixed(1)} créditos libres` : 'Ajustes'}</button><button data-pause>${P.paused ? 'Reanudar agente' : 'Pausar agente'}</button><button class="${P.agent_live ? 'ghost' : 'primary'}" data-connect>Conectar agente</button>`);
+  put('.pd-rail', Object.entries(STAGES).map(([k, v]) => `<button role="tab" data-tab="${k}" data-s="${P.stages[k]}" aria-selected="${k === tab}" ${k === tab ? 'aria-current="step"' : ''}><b>${v}${P.stages[k] === 'approved' ? '<svg aria-hidden="true"><use href="#i-check"/></svg>' : ''}</b><small>${P.stages[k] === 'review' ? 'Revísala' : P.stages[k] === 'changes' ? 'Con cambios' : counts(k)}</small></button>`).join(''));
   const c = q('.pd-canvas'), changed = c._tab !== tab, playing = [...c.querySelectorAll('video,audio')].some(v => !v.paused && v.controls);
   if (changed || !playing) { put('.pd-canvas', canvas()); if (changed) { c.scrollTop = 0; c._tab = tab; } }
   agentBox(P);
   const log = q('.pd-log'), low = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-  const fresh = put('.pd-log', P.feed.map(f => `<div class="${f.who === 'user' ? (['mensaje', 'changes'].includes(f.kind) ? 'user' : 'did') : esc(f.kind)}"><time>${new Date(f.ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</time>${esc(f.text)}</div>`).join(''));
+  const fresh = put('.pd-log', feedRows().map(f => `<div class="${f.who === 'user' ? (['mensaje', 'changes'].includes(f.kind) ? 'user' : 'did') : esc(f.kind)}">${f.at ? `<time>${f.at}</time>` : ''}${esc(f.text)}${f.n > 1 ? ` <i>×${f.n}</i>` : ''}</div>`).join(''));
   put('.pd-line', `<header><span class="mono">${shots.length} planos · ${clock(total)}</span></header><div class="pd-strip">${shots.map((i, n) => { const im = best(i, 'image'), v = best(i, 'video'); return `<button data-item="${i.id}" data-m="${v ? 'video' : im ? 'image' : ''}" style="--d:${i.data.duration}" title="${esc(i.data.title)}" aria-label="Plano ${n + 1}: ${esc(i.data.title)}">${im ? `<img src="${media(im.file)}" alt="">` : ''}<span>${n + 1}</span></button>`; }).join('')}</div>`);
   q('.pd-line').hidden = !shots.length;
   if (fresh && low) log.scrollTop = log.scrollHeight;
@@ -242,7 +265,7 @@ function enter() {
 // ---------- events ----------
 root.addEventListener('click', e => {
   const b = e.target.closest('button,[data-item]'); if (!b || e.target.closest('audio,video[controls],a')) return; const s = b.dataset;
-  if ('new' in s) newProject(); else if ('connect' in s) connect(); else if ('home' in s) location.hash = 'produccion'; else if ('settings' in s) settings();
+  if ('new' in s) newProject(s.new); else if ('connect' in s) connect(); else if ('home' in s) location.hash = 'produccion'; else if ('settings' in s) settings();
   else if (s.open) location.hash = 'produccion/' + s.open;
   else if (s.tab) { tab = s.tab; draw(); }
   else if (s.item) { if (b.closest('.pd-strip') && !['storyboard', 'tomas'].includes(tab)) { tab = 'storyboard'; draw(); } openItem(s.item); }

@@ -28,11 +28,14 @@ def hf(*args):
     try:return json.loads(r.stdout)
     except ValueError:raise HTTPException(502,'Respuesta inesperada de Higgsfield.')
 
+def catalog_all():
+    if '' not in cache or cache[''][0]<time.time():cache['']=(time.time()+1800,hf('model','list'))
+    return cache[''][1]
+
 def models(key=''):
-    if key:need(key in {m['job_type'] for m in models()})
-    if key not in cache or cache[key][0]<time.time():
-        value=hf('model','get',key)['params'] if key else [m for m in hf('model','list') if m['type']=='video']
-        cache[key]=(time.time()+1800,value)
+    if not key:return [m for m in catalog_all() if m['type']=='video']
+    need(key in {m['job_type'] for m in catalog_all()},'Ese modelo no existe en Higgsfield.')
+    if key not in cache or cache[key][0]<time.time():cache[key]=(time.time()+1800,hf('model','get',key)['params'])
     return cache[key][1]
 
 def social(url):
@@ -93,7 +96,7 @@ def describe(path,image):
     return light+', paleta '+tone+('' if image else (', cambios visuales cerca de '+', '.join(map(str,cuts[:8]))+' s' if cuts else ', plano continuo'))
 
 
-def arguments(body):
+def arguments(body,resolve=None):
     key=body.get('model','');need(isinstance(key,str) and key);schema={a['name']:a for a in models(key)};args=[key];params=body.get('params',{})
     need(isinstance(params,dict))
     for name,val in params.items():
@@ -104,7 +107,7 @@ def arguments(body):
         args.extend(['--'+name,v])
     refs=body.get('refs',[]);need(isinstance(refs,list) and len(refs)<=10)
     for ref in refs:
-        p=refpath(ref['key']);kind='image' if p.suffix=='.jpg' else 'video';role=ref.get('role','')
+        p=(resolve or refpath)(ref['key']);kind='image' if p.suffix=='.jpg' else 'video';role=ref.get('role','')
         need(role in ('image','video','start_image','end_image','image_references','video_references','input_video','input_image','reference_image','reference_video') and kind in role and (role in schema or 'medias' in schema),'El modelo no admite esta referencia.')
         args.extend(['--'+role.replace('_','-'),str(p)])
     return args
@@ -159,7 +162,7 @@ def setup(studio):
     s=studio;folder=s.MEDIA/'references';folder.mkdir(exist_ok=True)
     with s.db() as c:c.execute('CREATE TABLE IF NOT EXISTS pc_renders(id TEXT PRIMARY KEY,model TEXT,prompt TEXT,state TEXT,remote TEXT,note TEXT,created REAL)')
     @s.app.get('/api/atelier/models')
-    def catalog(key:str=''):return models(key)
+    def catalog(key:str='',type:str='video'):return models(key) if key or type=='video' else [m for m in catalog_all() if m['type']==type]
     @s.app.get('/api/atelier/media/{key}')
     def media(key:str):return FileResponse(refpath(key))
     @s.app.post('/api/atelier/upload')

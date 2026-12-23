@@ -168,6 +168,13 @@ def expire(cfg):
         remove_raw(bid)
 
 
+def close_orphans():
+    """A collecting window whose batch no longer exists can never finish; close it instead of showing it forever."""
+    with studio.db() as c:
+        c.execute("""UPDATE autopilot_windows SET status='empty',raw_deleted=1,note='La grabación terminó sin guardar material.',updated=?
+                     WHERE status='collecting' AND batch_id NOT IN (SELECT id FROM batches)""", (time.time(),))
+
+
 def remove_raw(bid):
     import shutil
     with studio.BATCH_LOCK, studio.db() as c:
@@ -182,6 +189,7 @@ def worker():
     while not studio.closing.is_set():
         try:
             cfg = settings()
+            close_orphans()
             if cfg['enabled']:
                 open_windows(cfg)
                 launch_ready()

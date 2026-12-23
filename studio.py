@@ -20,7 +20,7 @@ ROOT=Path(__file__).resolve().parent
 DATA=Path(os.environ.get('CLIP_DATA',ROOT/'data')).resolve()
 DATA.mkdir(exist_ok=True,parents=True)
 DB=DATA/'auto.sqlite3'
-FFMPEG=shutil.which('ffmpeg'); PROBE=shutil.which('ffprobe'); YTDLP=shutil.which('yt-dlp')
+FFMPEG=shutil.which('ffmpeg'); PROBE=shutil.which('ffprobe'); YTDLP=shutil.which('yt-dlp') or shutil.which('yt-dlp',path=str(ROOT/'.venv'/'Scripts'))
 def _media_settings():
     try:return json.loads((DATA/'settings.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):return {}
@@ -818,6 +818,7 @@ async def lifespan(app):
     discover_api.start_workers()
     threading.Thread(target=channels.worker,daemon=True).start()
     atelier.resume()
+    director.resume()
     yield
     closing.set()
     for e in list(stops.values()):e.set()
@@ -825,10 +826,11 @@ async def lifespan(app):
 
 app=FastAPI(lifespan=lifespan)
 app.mount('/static',StaticFiles(directory=str(ROOT/'static')),name='static')
+LOCAL_ORIGINS={f'http://{h}:{p}' for h in ('127.0.0.1','localhost') for p in ('8765','8766',os.environ.get('CLIP_PORT','8765'))}
 @app.middleware('http')
 async def local_write_guard(request:Request,call_next):
     origin=request.headers.get('origin')
-    if request.method not in ('GET','HEAD','OPTIONS') and origin and origin not in ('http://127.0.0.1:8765','http://localhost:8765','http://127.0.0.1:8766'):
+    if request.method not in ('GET','HEAD','OPTIONS') and origin and origin not in LOCAL_ORIGINS:
         return JSONResponse({'detail':'Origen no permitido'},status_code=403)
     response=await call_next(request)
     if request.url.path=='/' or request.url.path.startswith('/live/'): response.headers['Cache-Control']='no-store'
@@ -838,7 +840,7 @@ def index():
     # Stamp asset URLs with their modification time so an update is never hidden by a cached file.
     from fastapi.responses import HTMLResponse
     html=(ROOT/'app.html').read_text(encoding='utf-8')
-    for name in ('app.css','app.js','creator.css','creator.js'):
+    for name in ('app.css','app.js','creator.css','creator.js','director.css','director.js'):
         html=html.replace(f'/static/{name}?v=1',f"/static/{name}?v={int((ROOT/'static'/name).stat().st_mtime)}")
     return HTMLResponse(html,headers={'Cache-Control':'no-cache'})
 @app.get('/clasico')
@@ -1427,9 +1429,10 @@ import social_publish
 social_publish.setup(_sys.modules[__name__])
 import clip_storage
 clip_storage.setup(_sys.modules[__name__])
-import channels,atelier
+import channels,atelier,director
 channels.setup(_sys.modules[__name__])
 atelier.setup(_sys.modules[__name__])
+director.setup(_sys.modules[__name__])
 import autopilot
 autopilot.setup(_sys.modules[__name__])
 

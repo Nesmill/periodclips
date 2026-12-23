@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(Path(__file__).parent), str(ROOT)]
 import httpx
-import studio, hype, autopilot
+import studio, hype, autopilot, topics
 import viral_render as V
 import clip_check
 
@@ -113,6 +113,15 @@ def words_of(model, media, lang):
 
 
 def choose(words, peak, lo=LO, hi=HI):
+    """One topic with a clean opening and ending; falls back to the longest whole-sentence span."""
+    best = topics.choose(words, peak, lo, hi)
+    if best:
+        return best
+    old = choose_by_length(words, peak, lo, hi)
+    return (*old, -1.0) if old else None
+
+
+def choose_by_length(words, peak, lo=LO, hi=HI):
     """Whole-sentence span containing the peak, lo..hi seconds long, starting on a word."""
     if len(words) < 8:
         return None
@@ -247,7 +256,7 @@ def main(bid, dry=False):
             pick = choose(words, t - a)
             if not pick:
                 log('no sentence span at', round(t), ' '.join(w['w'] for w in words)[:120]); media.unlink(missing_ok=True); continue
-            s0, s1, quote = pick
+            s0, s1, quote, whole = pick
             if JUNK.search(quote) or len(quote.split()) < 10:
                 log('rejected text', quote[:100]); media.unlink(missing_ok=True); continue
             near = [w for w in words if s0 - 4 <= w['s'] <= s1 + 4]
@@ -260,7 +269,7 @@ def main(bid, dry=False):
                 log('too dark', round(light)); continue
             if faced < 0.35:
                 log('no speaker on camera (crowd/stage), skipped', round(faced, 2)); continue
-            value = score + min(len(quote.split()), 40) * 0.01
+            value = 0.6 * score + 0.5 * whole             # a complete thought beats a louder fragment
             shortlist.append((value, a + s0, a + s1, quote, t))
             log('candidate', round(value, 3), round(a + s0, 1), round(a + s1, 1), quote[:100])
         if not shortlist:

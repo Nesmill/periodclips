@@ -57,13 +57,19 @@ class AutopilotTests(unittest.TestCase):
         self.assertEqual(app.put('/api/autopilot', json={'window_minutes': 5}, headers=ORIGIN).status_code, 422)
         app.put('/api/autopilot', json={'enabled': True}, headers=ORIGIN)
 
+    def test_window_without_a_batch_is_closed(self):
+        with studio.db() as c:
+            c.execute("INSERT INTO autopilot_windows(batch_id,session_id,created,status,updated) VALUES('gone','s',1,'collecting',1)")
+        autopilot.close_orphans()
+        with studio.db() as c: self.assertEqual(c.execute("SELECT status FROM autopilot_windows WHERE batch_id='gone'").fetchone()[0], 'empty')
+
     def test_sentence_span_choice(self):
         import autopilot_run as R
         words, t = [], 0.0
         for k in range(160):
             w = f'palabra{k}' + ('.' if k % 8 == 7 else '')
             words.append({'w': w, 's': t, 'e': t + 0.4}); t += 0.5
-        a, b, quote = R.choose(words, 40.0)
+        a, b, quote, _ = R.choose(words, 40.0)
         self.assertTrue(R.LO - 0.5 <= b - a <= R.HI + 0.6)     # 30-45 s after x1.17
         self.assertTrue(quote.endswith('.'))
         self.assertLessEqual(a, 39.0)

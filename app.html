@@ -12,6 +12,7 @@
 <link rel="preload" href="/static/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/app.css?v=1">
 <link rel="stylesheet" href="/static/creator.css?v=1">
+<link rel="stylesheet" href="/static/director.css?v=1">
 </head>
 <body>
 <div class="app">
@@ -21,12 +22,15 @@
       <span class="brand-name">Period<em>Clips</em></span>
     </a>
     <nav class="nav" aria-label="Secciones">
-      <a href="#panel" data-view="panel" title="Panel"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Panel</span><b id="n-panel" hidden></b></a>
-      <a href="#canales" data-view="canales" title="Canales"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>Canales</span></a>
+      <h6>Crear</h6>
+      <a href="#produccion" data-view="produccion" title="Producciones"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h18v11H3zM3 9l1.5-5L21 6.5 20.4 9M8.5 4.6 7 9M14 5.500 12.500 9"/></svg><span>Producciones</span></a>
       <a href="#estudio" data-view="estudio" title="Estudio IA"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l-1-2L15 6l3 3L6 21zM11 10l3 3M5 2v6M2 5h6M19 13v6M16 16h6"/></svg><span>Estudio IA</span></a>
+      <h6>Clips</h6>
+      <a href="#panel" data-view="panel" title="Panel"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Panel</span><b id="n-panel" hidden></b></a>
+      <a href="#directos" data-view="directos" title="Directos"><svg aria-hidden="true"><use href="#i-live"/></svg><span>Directos</span><b id="n-directos" class="live" hidden></b></a>
+      <a href="#canales" data-view="canales" title="Canales"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>Canales</span></a>
       <a href="#descubrir" data-view="descubrir" title="Descubrir contenido viral"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Descubrir</span><b id="n-descubrir" hidden></b></a>
       <a href="#watchlist" data-view="watchlist" title="Watchlist"><svg aria-hidden="true"><use href="#i-star"/></svg><span>Watchlist</span><b id="n-watchlist" hidden></b></a>
-      <a href="#directos" data-view="directos" title="Directos"><svg aria-hidden="true"><use href="#i-live"/></svg><span>Directos</span><b id="n-directos" class="live" hidden></b></a>
       <a href="#pistas" data-view="pistas" title="Pistas y marcas"><svg aria-hidden="true"><use href="#i-flag"/></svg><span>Pistas y marcas</span><b id="n-pistas" hidden></b></a>
       <a href="#lotes" data-view="lotes" title="Lotes para la IA"><svg aria-hidden="true"><use href="#i-stack"/></svg><span>Lotes IA</span><b id="n-lotes" hidden></b></a>
     </nav>
@@ -80,6 +84,7 @@
       <div class="empty" id="empty-panel" hidden></div>
     </section>
 
+    <section class="view pd" id="view-produccion" data-title="Producciones" hidden></section>
     <section class="view pc" id="view-canales" data-title="Canales" hidden></section>
     <section class="view pc" id="view-estudio" data-title="Estudio IA" hidden></section>
     <section class="view" id="view-descubrir" data-title="Descubrir" aria-labelledby="h-disc" hidden>
@@ -383,5 +388,6 @@
 <script src="/static/hls.min.js"></script>
 <script src="/static/app.js?v=1"></script>
 <script src="/static/creator.js?v=1"></script>
+<script src="/static/director.js?v=1"></script>
 </body>
 </html>

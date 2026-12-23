@@ -96,9 +96,9 @@ function clipInfo(c) {
 }
 
 // ---------- routing ----------
-const VIEWS = ['panel', 'canales', 'estudio', 'descubrir', 'watchlist', 'directos', 'pistas', 'lotes'];
+const VIEWS = ['panel', 'produccion', 'canales', 'estudio', 'descubrir', 'watchlist', 'directos', 'pistas', 'lotes'];
 function route() {
-  const name = (location.hash || '#panel').slice(1);
+  const name = (location.hash || '#panel').slice(1).split('/')[0];
   S.view = VIEWS.includes(name) ? name : 'panel';
   for (const v of VIEWS) $('view-' + v).hidden = v !== S.view;
   for (const a of document.querySelectorAll('.nav a')) {

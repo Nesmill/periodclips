@@ -2,12 +2,35 @@
 
 Local, Spanish-first desk that records YouTube/Twitch streams, finds moments in them, renders full-screen 9:16 clips with captions and cover thumbnails, and can send them to social accounts you connect. Runs on Windows at http://127.0.0.1:8765.
 
-## Setup
+## Install (Windows 10/11)
 
-1. Install Python 3.12, [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp) on PATH.
-2. `python -m venv .venv` and `.venv\Scripts\pip install -r requirements.lock.txt` (thumbnails also need `rembg` and `pillow`).
-3. Start with `INICIAR.bat` (no console window) or `.venv\Scripts\python studio.py --open`. The speech model (faster-whisper base) downloads on first use.
-4. Optional: Estudio IA needs the [Higgsfield CLI](https://higgsfield.ai) logged in; social sending needs your own Zernio key, entered in the app.
+1. On GitHub: **Code > Download ZIP** and unzip it, or `git clone https://github.com/Nesmill/periodclips`.
+2. Double-click `INSTALAR.bat`. It sets up Python, the packages and FFmpeg (through winget) and puts a shortcut on the desktop.
+3. PeriodClips opens at http://127.0.0.1:8765. The speech model (about 150 MB) downloads on first use.
+
+Optional: AI generation needs the Higgsfield CLI (`npm i -g @higgsfield/cli`, then `higgsfield auth login`) and your own credits. Social sending needs your own Zernio key, entered in the app.
+
+## Producciones: make videos with your agent
+
+A visual desk for short films, anime, ads, history and explainers. A production moves through six stages: idea, script, world (characters and places), storyboard, shots, cut. You can do it by hand, or let an agent harness do the work while you watch.
+
+Connect the harness once, with PeriodClips open:
+
+```
+claude mcp add --transport http periodclips http://127.0.0.1:8765/mcp
+codex mcp add periodclips --url http://127.0.0.1:8765/mcp
+hermes mcp add periodclips --url http://127.0.0.1:8765/mcp
+```
+
+Any other MCP client works with the same URL. Then open a production, press **Conectar agente** and paste the message it gives you.
+
+- **You see each step.** What the agent is doing now, every scene, image and take, and a timeline of the whole video.
+- **You choose where it stops.** A stage with a stop must be approved before the agent can work on the next one. You can approve, ask for changes on one item, edit it yourself, or pause everything.
+- **Credits are yours.** Each paid render waits for your approval with its price, unless you give the production a credit budget.
+- **Bring your own media.** The agent can attach files made with any tool, so Higgsfield is not required.
+- **Watch it early.** The local cut works at any point: shots without video use their frame, and shots without a frame use a text card.
+
+The MCP server only answers on this computer. It lets a connected agent read image, video and audio files you can read, in order to attach them.
 
 All your data (database, keys, recordings, clips, settings) stays in `data/` (or `CLIP_DATA`), which is never committed.
 
